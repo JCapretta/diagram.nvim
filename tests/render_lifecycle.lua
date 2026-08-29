@@ -153,6 +153,27 @@ local function test_stable_ids_replace_images()
   assert_equal({ h.created[1].opts.id }, h.cleared, "the previous image should be cleared before replacement")
 end
 
+local function test_pruned_completed_job_renders_readable_output()
+  local h = harness()
+  local integration = {
+    id = "markdown",
+    renderers = {
+      {
+        id = "mermaid",
+        render = function() return { file_path = "/cache/completed.png", job_id = 7 } end,
+      },
+    },
+    query_buffer_diagrams = function() return { diagram("completed") } end,
+  }
+
+  h.controller:queue(1, 2, integration, {})
+  h.run()
+  h.statuses[7] = -3
+  h.run()
+
+  assert_equal(1, #h.rendered, "a completed job pruned before polling should still render its output")
+end
+
 local function test_multiple_diagrams_and_cleanup()
   local h = harness()
   local integration = {
@@ -207,6 +228,7 @@ local tests = {
   test_duplicate_events_are_coalesced,
   test_stale_async_completion_is_ignored,
   test_stable_ids_replace_images,
+  test_pruned_completed_job_renders_readable_output,
   test_multiple_diagrams_and_cleanup,
   test_cleanup_cancels_pending_jobs,
 }

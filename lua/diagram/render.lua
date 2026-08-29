@@ -128,7 +128,13 @@ function Controller:_wait_for_job(target, request, diagram, renderer_result)
     end
 
     request.jobs[job_id] = nil
-    if status == 0 then self:_render_image(target, request, diagram, renderer_result) end
+    -- Neovim returns -3 after it has already removed a completed job. The
+    -- renderer's content-addressed output is the remaining success signal in
+    -- that case. This commonly happens when a short job finishes between
+    -- polling intervals.
+    if status == 0 or (status == -3 and self.file_readable(renderer_result.file_path)) then
+      self:_render_image(target, request, diagram, renderer_result)
+    end
   end
 
   self.defer(poll, 0)
